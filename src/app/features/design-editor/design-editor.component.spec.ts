@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
 import { SvgImportService } from '../../core/services';
 import { DesignEditorComponent } from './design-editor.component';
 
@@ -10,12 +11,50 @@ describe('DesignEditorComponent', () => {
   const unsafeScriptSvg =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><script>alert(1)</script></svg>';
 
+  let urlCounter = 0;
+  let createObjectUrlSpy: ReturnType<typeof vi.fn>;
+  let revokeObjectUrlSpy: ReturnType<typeof vi.fn>;
+  let originalCreateObjectURL: typeof URL.createObjectURL | undefined;
+  let originalRevokeObjectURL: typeof URL.revokeObjectURL | undefined;
+
   beforeEach(async () => {
+    urlCounter = 0;
+    originalCreateObjectURL = URL.createObjectURL;
+    originalRevokeObjectURL = URL.revokeObjectURL;
+
+    createObjectUrlSpy = vi.fn(() => `blob:mock-svg-${++urlCounter}`);
+    revokeObjectUrlSpy = vi.fn();
+
+    Object.defineProperty(URL, 'createObjectURL', {
+      configurable: true,
+      writable: true,
+      value: createObjectUrlSpy,
+    });
+    Object.defineProperty(URL, 'revokeObjectURL', {
+      configurable: true,
+      writable: true,
+      value: revokeObjectUrlSpy,
+    });
+
     await TestBed.configureTestingModule({
       imports: [DesignEditorComponent],
     }).compileComponents();
 
     TestBed.inject(SvgImportService).clearImport();
+  });
+
+  afterEach(() => {
+    Object.defineProperty(URL, 'createObjectURL', {
+      configurable: true,
+      writable: true,
+      value: originalCreateObjectURL,
+    });
+    Object.defineProperty(URL, 'revokeObjectURL', {
+      configurable: true,
+      writable: true,
+      value: originalRevokeObjectURL,
+    });
+    vi.restoreAllMocks();
   });
 
   it('should display a safe <img> preview and accurate metadata when uploading a valid SVG', async () => {
@@ -30,7 +69,7 @@ describe('DesignEditorComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
     const img = el.querySelector('img.preview-image') as HTMLImageElement | null;
     expect(img).not.toBeNull();
-    expect(img?.getAttribute('src')).toBeTruthy();
+    expect(img?.getAttribute('src')).toBe('blob:mock-svg-1');
 
     const text = el.textContent ?? '';
     expect(text).toContain('lotus-circle.svg');
@@ -53,15 +92,17 @@ describe('DesignEditorComponent', () => {
     expect(el.querySelector('img.preview-image')).toBeNull();
     const errorBanner = el.querySelector('.error-banner');
     expect(errorBanner?.textContent).toContain('Disallowed SVG element <script>');
+    expect(createObjectUrlSpy).not.toHaveBeenCalled();
   });
 
-  it('should clear the preview when removing an imported SVG', async () => {
+  it('should clear the preview and revoke the Blob URL exactly once when removing an imported SVG', async () => {
     const fixture = TestBed.createComponent(DesignEditorComponent);
     const component = fixture.componentInstance;
 
     await component.handleFile(new File([validCircleSvg], 'first.svg', { type: 'image/svg+xml' }));
     fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).querySelector('img.preview-image')).not.toBeNull();
+    expect(createObjectUrlSpy).toHaveBeenCalledTimes(1);
+    expect(revokeObjectUrlSpy).not.toHaveBeenCalled();
 
     component.onRemoveDesign();
     fixture.detectChanges();
@@ -69,15 +110,23 @@ describe('DesignEditorComponent', () => {
     expect(component.importedDesign()).toBeNull();
     expect((fixture.nativeElement as HTMLElement).querySelector('img.preview-image')).toBeNull();
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('No File Selected');
+    expect(revokeObjectUrlSpy).toHaveBeenCalledTimes(1);
+    expect(revokeObjectUrlSpy).toHaveBeenCalledWith('blob:mock-svg-1');
+
+    // Destroying after removal must not revoke the same URL a second time
+    fixture.destroy();
+    expect(revokeObjectUrlSpy).toHaveBeenCalledTimes(1);
   });
 
-  it('should replace the previous design when uploading another SVG', async () => {
+  it('should replace the previous design and revoke the prior Blob URL exactly once', async () => {
     const fixture = TestBed.createComponent(DesignEditorComponent);
     const component = fixture.componentInstance;
 
     await component.handleFile(new File([validCircleSvg], 'first.svg', { type: 'image/svg+xml' }));
     fixture.detectChanges();
     expect(component.importedDesign()?.fileName).toBe('first.svg');
+    expect(createObjectUrlSpy).toHaveBeenCalledTimes(1);
+    expect(revokeObjectUrlSpy).not.toHaveBeenCalled();
 
     await component.handleFile(
       new File([validPortraitSvg], 'second-portrait.svg', { type: 'image/svg+xml' })
@@ -90,5 +139,31 @@ describe('DesignEditorComponent', () => {
     expect(el.textContent).toContain('100 px (explicit)');
     expect(el.textContent).toContain('200 px (explicit)');
     expect(el.textContent).toContain('0.50 : 1 (Portrait)');
+
+    // First URL revoked once, second URL created and active
+    expect(createObjectUrlSpy).toHaveBeenCalledTimes(2);
+    expect(revokeObjectUrlSpy).toHaveBeenCalledTimes(1);
+    expect(revokeObjectUrlSpy).toHaveBeenCalledWith('blob:mock-svg-1');
+
+    const img = el.querySelector('img.preview-image') as HTMLImageElement | null;
+    expect(img?.getAttribute('src')).toBe('blob:mock-svg-2');
+  });
+
+  it('should revoke any remaining active Blob URL exactly once when the component is destroyed', async () => {
+    const fixture = TestBed.createComponent(DesignEditorComponent);
+    const component = fixture.componentInstance;
+
+    await component.handleFile(new File([validCircleSvg], 'active.svg', { type: 'image/svg+xml' }));
+    fixture.detectChanges();
+    expect(createObjectUrlSpy).toHaveBeenCalledTimes(1);
+    expect(revokeObjectUrlSpy).not.toHaveBeenCalled();
+
+    fixture.destroy();
+    expect(revokeObjectUrlSpy).toHaveBeenCalledTimes(1);
+    expect(revokeObjectUrlSpy).toHaveBeenCalledWith('blob:mock-svg-1');
+
+    // Calling ngOnDestroy again must not double-revoke
+    component.ngOnDestroy();
+    expect(revokeObjectUrlSpy).toHaveBeenCalledTimes(1);
   });
 });
