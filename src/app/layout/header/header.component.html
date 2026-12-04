@@ -1,0 +1,34 @@
+<header class="app-header">
+  <div class="app-header__left">
+    <button
+      type="button"
+      class="menu-toggle"
+      aria-label="Toggle navigation menu"
+      (click)="toggleSidebar.emit()"
+    >
+      <span class="menu-toggle__bar"></span>
+      <span class="menu-toggle__bar"></span>
+      <span class="menu-toggle__bar"></span>
+    </button>
+
+    <div class="brand">
+      <div class="brand__mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="4" y="4" width="24" height="24" rx="4" />
+          <line x1="4" y1="16" x2="28" y2="16" stroke-opacity="0.4" />
+          <line x1="16" y1="4" x2="16" y2="28" stroke-opacity="0.4" />
+          <circle cx="16" cy="16" r="5" />
+        </svg>
+      </div>
+      <div class="brand__text">
+        <span class="brand__name">{{ appName }}</span>
+        <span class="brand__subtitle">{{ appSubtitle }}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-header__right">
+    <span class="milestone-chip">{{ milestone }}</span>
+    <span class="version-pill" title="Application version">v{{ appVersion }}</span>
+  </div>
+</header>

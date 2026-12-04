@@ -1,0 +1,92 @@
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.1rem;
+  margin-bottom: 1.25rem;
+}
+
+.info-card {
+  padding: 1.25rem 1.35rem;
+}
+
+.info-card--safety {
+  border-left: 3px solid var(--accent-warm);
+}
+
+.info-card h2,
+.roadmap-card h2 {
+  margin: 0 0 0.65rem;
+  font-size: 1.05rem;
+  color: var(--text-primary);
+}
+
+.info-card p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.info-card ul {
+  margin: 0;
+  padding-left: 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.roadmap-card {
+  padding: 1.35rem;
+}
+
+.roadmap-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+
+.roadmap-item {
+  padding: 1rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+  border: 1px solid var(--border-color);
+}
+
+.roadmap-item__phase {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--accent-primary);
+  margin-bottom: 0.3rem;
+}
+
+.roadmap-item__title {
+  margin: 0 0 0.4rem;
+  font-size: 0.92rem;
+  color: var(--text-primary);
+}
+
+.roadmap-item__summary {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+@media (max-width: 1024px) {
+  .roadmap-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .info-grid,
+  .roadmap-grid {
+    grid-template-columns: 1fr;
+  }
+}

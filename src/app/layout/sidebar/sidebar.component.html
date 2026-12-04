@@ -1,0 +1,27 @@
+<aside class="sidebar" [class.sidebar--open]="isOpen()" aria-label="Primary navigation">
+  <div class="sidebar__section-label">Workspace</div>
+  <nav class="sidebar__nav">
+    @for (item of navItems; track item.route) {
+      <a
+        class="nav-item"
+        [routerLink]="item.route"
+        routerLinkActive="nav-item--active"
+        [routerLinkActiveOptions]="{ exact: false }"
+        (click)="navigate.emit()"
+      >
+        <span class="nav-item__indicator" aria-hidden="true"></span>
+        <span class="nav-item__label">{{ item.label }}</span>
+      </a>
+    }
+  </nav>
+
+  <div class="sidebar__footer">
+    <div class="safety-note">
+      <span class="safety-note__dot" aria-hidden="true"></span>
+      <div>
+        <div class="safety-note__title">Simulation Mode Only</div>
+        <div class="safety-note__desc">No physical hardware connected</div>
+      </div>
+    </div>
+  </div>
+</aside>

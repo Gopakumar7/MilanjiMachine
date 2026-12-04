@@ -1,0 +1,79 @@
+<app-page-header
+  title="Dashboard"
+  subtitle="Engineering control center for the Milanji Machine automated Mehendi software platform."
+  [badgeLabel]="currentMilestone"
+  badgeTone="info"
+/>
+
+<section class="welcome-banner card">
+  <div class="welcome-banner__content">
+    <p class="eyebrow">Active Development Milestone</p>
+    <h2 class="welcome-banner__title">Welcome to {{ appName }}</h2>
+    <p class="welcome-banner__text">
+      This application establishes the software architecture for vector design preparation,
+      G-code translation, and virtual XY plotter simulation prior to physical hardware integration.
+    </p>
+  </div>
+  <div class="welcome-banner__meta">
+    <div class="meta-row">
+      <span class="meta-label">Current Milestone</span>
+      <strong class="meta-value">{{ currentMilestone }}</strong>
+    </div>
+    <div class="meta-row">
+      <span class="meta-label">Project Status</span>
+      <app-status-badge label="Foundation Initialized" tone="success" />
+    </div>
+    <div class="meta-row">
+      <span class="meta-label">Hardware Mode</span>
+      <app-status-badge label="Virtual Simulation Only" tone="warning" />
+    </div>
+  </div>
+</section>
+
+<section class="metrics-grid" aria-label="Workspace summary metrics">
+  <article class="metric-card card">
+    <span class="metric-card__label">Sample Designs</span>
+    <strong class="metric-card__value">{{ designCount() }}</strong>
+    <span class="metric-card__hint">Across 4 Mehendi categories</span>
+  </article>
+
+  <article class="metric-card card">
+    <span class="metric-card__label">Configured Work Area (Example)</span>
+    <strong class="metric-card__value">
+      {{ machineConfig().workAreaWidthMm }} × {{ machineConfig().workAreaHeightMm }}
+      {{ machineConfig().units }}
+    </strong>
+    <span class="metric-card__hint">Origin: {{ machineConfig().origin }}</span>
+  </article>
+
+  <article class="metric-card card">
+    <span class="metric-card__label">Simulator Status</span>
+    <strong class="metric-card__value">{{ simulatorStatusLabel() }}</strong>
+    <span class="metric-card__hint">{{ simulatorStatusDescription() }}</span>
+  </article>
+
+  <article class="metric-card card">
+    <span class="metric-card__label">Tracked Experiments</span>
+    <strong class="metric-card__value">{{ experimentCount() }}</strong>
+    <span class="metric-card__hint">Software & material engineering logs</span>
+  </article>
+</section>
+
+<section class="quick-nav-section">
+  <div class="section-heading">
+    <h2>Quick Navigation</h2>
+    <p>Jump directly to any workspace module.</p>
+  </div>
+
+  <div class="quick-nav-grid">
+    @for (item of quickLinks; track item.route) {
+      <a class="quick-nav-card card" [routerLink]="item.route">
+        <div class="quick-nav-card__header">
+          <span class="quick-nav-card__title">{{ item.label }}</span>
+          <span class="quick-nav-card__arrow" aria-hidden="true">→</span>
+        </div>
+        <p class="quick-nav-card__desc">{{ item.description }}</p>
+      </a>
+    }
+  </div>
+</section>

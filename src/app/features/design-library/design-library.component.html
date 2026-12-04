@@ -1,0 +1,75 @@
+<app-page-header
+  title="Design Library"
+  subtitle="Sample Mehendi patterns organized by category with placeholder dimensional and density metadata."
+  badgeLabel="Sample Dataset"
+  badgeTone="neutral"
+/>
+
+<section class="toolbar card" aria-label="Category filter">
+  <div class="filter-pills" role="group" aria-label="Filter designs by category">
+    @for (category of categories; track category) {
+      <button
+        type="button"
+        class="filter-pill"
+        [class.filter-pill--active]="selectedCategory() === category"
+        (click)="selectCategory(category)"
+      >
+        {{ category }}
+      </button>
+    }
+  </div>
+  <span class="toolbar__count">{{ designs().length }} pattern(s)</span>
+</section>
+
+<section class="design-grid">
+  @for (design of designs(); track design.id) {
+    <article class="design-card card">
+      <div class="design-card__preview" aria-hidden="true">
+        @if (design.previewSvgPath) {
+          <img [src]="design.previewSvgPath" [alt]="design.name" class="design-card__svg" />
+        } @else {
+          <svg viewBox="0 0 120 80" class="design-card__placeholder-svg" fill="none">
+            <rect x="8" y="8" width="104" height="64" rx="6" stroke="currentColor" stroke-dasharray="4 4" />
+            <circle cx="60" cy="40" r="18" stroke="currentColor" stroke-width="1.5" />
+            <path d="M42 40 Q60 20 78 40 Q60 60 42 40 Z" stroke="currentColor" stroke-width="1.5" />
+          </svg>
+        }
+        <span class="design-card__category">{{ design.category }}</span>
+      </div>
+
+      <div class="design-card__body">
+        <div class="design-card__header">
+          <h2 class="design-card__title">{{ design.name }}</h2>
+          <app-status-badge
+            [label]="design.metadata.complexity"
+            [tone]="complexityTone(design.metadata.complexity)"
+          />
+        </div>
+
+        <p class="design-card__desc">{{ design.description }}</p>
+
+        <dl class="design-meta">
+          <div>
+            <dt>Recommended</dt>
+            <dd>
+              {{ design.metadata.recommendedSize.widthMm }} ×
+              {{ design.metadata.recommendedSize.heightMm }} mm
+            </dd>
+          </div>
+          <div>
+            <dt>Min. Feature</dt>
+            <dd>{{ design.metadata.minimumFeatureSizeMm }} mm</dd>
+          </div>
+          <div>
+            <dt>Line Spacing</dt>
+            <dd>{{ design.metadata.lineSpacingMm }} mm</dd>
+          </div>
+          <div>
+            <dt>Region</dt>
+            <dd>{{ design.metadata.suggestedApplicationRegion }}</dd>
+          </div>
+        </dl>
+      </div>
+    </article>
+  }
+</section>

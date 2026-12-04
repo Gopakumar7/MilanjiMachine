@@ -1,0 +1,17 @@
+<div class="app-shell">
+  <app-header (toggleSidebar)="toggleSidebar()" />
+
+  <div class="app-body">
+    <app-sidebar [isOpen]="sidebarOpen()" (navigate)="closeSidebar()" />
+
+    @if (sidebarOpen()) {
+      <div class="sidebar-backdrop" (click)="closeSidebar()" aria-hidden="true"></div>
+    }
+
+    <main class="app-content">
+      <div class="app-content__container">
+        <router-outlet />
+      </div>
+    </main>
+  </div>
+</div>

@@ -1,0 +1,140 @@
+<app-page-header
+  title="Design Editor"
+  subtitle="Import, validate, and preview SVG designs before future path extraction and G-code preparation."
+  [badgeLabel]="statusBadge().label"
+  [badgeTone]="statusBadge().tone"
+/>
+
+<input
+  #fileInput
+  type="file"
+  accept=".svg,image/svg+xml"
+  class="visually-hidden"
+  aria-label="Select SVG file"
+  (change)="onFileSelected($event)"
+/>
+
+<section class="editor-toolbar card" aria-label="SVG import controls">
+  <div class="toolbar-actions">
+    <button
+      type="button"
+      class="btn btn--primary"
+      [disabled]="importStatus() === 'processing'"
+      (click)="triggerFileDialog()"
+    >
+      {{ importedDesign() ? 'Upload Another SVG' : 'Upload SVG' }}
+    </button>
+
+    @if (importedDesign()) {
+      <button type="button" class="btn" (click)="onRemoveDesign()">Remove Design</button>
+    }
+  </div>
+
+  <div class="toolbar-status">
+    @if (selectedFileName()) {
+      <span class="file-chip" title="Selected file">{{ selectedFileName() }}</span>
+    } @else {
+      <span class="status-hint">No file selected · Max {{ maxFileSizeMb() }} MB (.svg only)</span>
+    }
+  </div>
+</section>
+
+@if (importStatus() === 'error' && validationErrors().length > 0) {
+  <section class="error-banner" role="alert" aria-label="SVG validation errors">
+    <strong>SVG Validation Failed</strong>
+    <ul>
+      @for (err of validationErrors(); track err.code + err.message) {
+        <li>{{ err.message }}</li>
+      }
+    </ul>
+  </section>
+}
+
+<div class="editor-workspace">
+  <section class="editor-canvas card" aria-label="SVG preview workspace">
+    <div class="editor-canvas__header">
+      <span class="panel-title">SVG Design Preview</span>
+      <app-status-badge [label]="statusBadge().label" [tone]="statusBadge().tone" />
+    </div>
+
+    <div
+      class="editor-canvas__stage"
+      [class.editor-canvas__stage--drag]="isDragOver()"
+      (dragover)="onDragOver($event)"
+      (dragleave)="onDragLeave($event)"
+      (drop)="onDrop($event)"
+    >
+      @if (importStatus() === 'processing') {
+        <div class="empty-state" role="status">
+          <p class="empty-state__title">Validating SVG file…</p>
+          <p class="empty-state__desc">Checking XML structure, security rules, and source dimensions.</p>
+        </div>
+      } @else if (importedDesign(); as design) {
+        <div class="preview-boundary" aria-label="Imported SVG preview boundary">
+          <img
+            #previewImg
+            class="preview-image"
+            [alt]="'Preview of ' + design.fileName"
+          />
+        </div>
+      } @else {
+        <div class="dropzone-prompt">
+          <svg viewBox="0 0 48 48" class="dropzone-icon" fill="none" aria-hidden="true">
+            <rect x="6" y="8" width="36" height="32" rx="4" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3" />
+            <path d="M24 30V18M19 23l5-5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <p class="empty-state__title">Drop an SVG file here or click Upload SVG</p>
+          <p class="empty-state__desc">
+            Only validated <code>.svg</code> files up to {{ maxFileSizeMb() }} MB are accepted.
+            Scripts, external resources, and unsafe elements are rejected.
+          </p>
+          <button type="button" class="btn btn--primary" (click)="triggerFileDialog()">
+            Choose SVG File
+          </button>
+        </div>
+      }
+    </div>
+  </section>
+
+  <aside class="editor-inspector card" aria-label="Imported SVG metadata">
+    <h2 class="panel-title">SVG Source Metadata</h2>
+
+    @if (importedDesign(); as design) {
+      <dl class="meta-list">
+        <div class="meta-row">
+          <dt>Filename</dt>
+          <dd class="mono">{{ design.fileName }}</dd>
+        </div>
+        <div class="meta-row">
+          <dt>SVG Width</dt>
+          <dd class="mono">{{ widthDisplay() }}</dd>
+        </div>
+        <div class="meta-row">
+          <dt>SVG Height</dt>
+          <dd class="mono">{{ heightDisplay() }}</dd>
+        </div>
+        <div class="meta-row">
+          <dt>ViewBox</dt>
+          <dd class="mono">{{ viewBoxDisplay() }}</dd>
+        </div>
+        <div class="meta-row">
+          <dt>Aspect Ratio</dt>
+          <dd class="mono">{{ aspectRatioDisplay() }}</dd>
+        </div>
+      </dl>
+
+      <p class="meta-note">{{ dimensionBasisNote() }}</p>
+    } @else {
+      <p class="inspector-empty">
+        Import a valid SVG file to inspect its filename, explicit or viewBox-inferred source
+        dimensions, viewBox, and aspect ratio.
+      </p>
+    }
+
+    <div class="milestone-note">
+      <strong>Milestone 2.1 Scope:</strong> SVG import, security validation, and aspect-preserving
+      preview only. Path extraction, machine scaling, and G-code conversion follow in subsequent
+      milestones.
+    </div>
+  </aside>
+</div>

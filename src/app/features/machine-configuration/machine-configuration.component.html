@@ -1,0 +1,94 @@
+<app-page-header
+  title="Machine Configuration"
+  subtitle="Define virtual work envelope, coordinate origin, units, and feed-rate parameters independently of the simulator UI."
+  badgeLabel="Configurable Examples"
+  badgeTone="warning"
+/>
+
+<div class="notice-banner" role="note">
+  <strong>Unverified Hardware Notice:</strong>
+  {{ currentConfig().specificationNote }}
+</div>
+
+<form class="config-form card" [formGroup]="form" (ngSubmit)="saveConfiguration()">
+  <div class="form-grid">
+    <div class="field field--full">
+      <label for="machineName">Machine Name</label>
+      <input id="machineName" type="text" formControlName="machineName" />
+    </div>
+
+    <div class="field">
+      <label for="workAreaWidthMm">Work Area Width (mm) — Example</label>
+      <input id="workAreaWidthMm" type="number" min="10" step="1" formControlName="workAreaWidthMm" />
+    </div>
+
+    <div class="field">
+      <label for="workAreaHeightMm">Work Area Height (mm) — Example</label>
+      <input id="workAreaHeightMm" type="number" min="10" step="1" formControlName="workAreaHeightMm" />
+    </div>
+
+    <div class="field">
+      <label for="origin">X/Y Origin</label>
+      <select id="origin" formControlName="origin">
+        @for (opt of originOptions; track opt.value) {
+          <option [value]="opt.value">{{ opt.label }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="units">Units</label>
+      <select id="units" formControlName="units">
+        @for (opt of unitOptions; track opt.value) {
+          <option [value]="opt.value">{{ opt.label }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="maxFeedRateMmPerMin">Maximum Feed Rate (mm/min)</label>
+      <input
+        id="maxFeedRateMmPerMin"
+        type="number"
+        min="50"
+        step="50"
+        formControlName="maxFeedRateMmPerMin"
+      />
+    </div>
+
+    <div class="field">
+      <label for="drawingSpeedMmPerMin">Drawing Speed (mm/min)</label>
+      <input
+        id="drawingSpeedMmPerMin"
+        type="number"
+        min="10"
+        step="25"
+        formControlName="drawingSpeedMmPerMin"
+      />
+    </div>
+
+    <div class="field">
+      <label for="travelSpeedMmPerMin">Travel Speed (mm/min)</label>
+      <input
+        id="travelSpeedMmPerMin"
+        type="number"
+        min="10"
+        step="50"
+        formControlName="travelSpeedMmPerMin"
+      />
+    </div>
+  </div>
+
+  <div class="form-footer">
+    <div class="form-actions">
+      <button type="submit" class="btn btn--primary" [disabled]="form.invalid">
+        Save Configuration
+      </button>
+      <button type="button" class="btn" (click)="resetDefaults()">Reset to Defaults</button>
+    </div>
+
+    @if (savedNotice()) {
+      <span class="saved-feedback" role="status">{{ savedNotice() }}</span>
+    }
+  </div>
+</form>

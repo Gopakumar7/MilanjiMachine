@@ -1,0 +1,51 @@
+.experiment-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.experiment-card {
+  padding: 1.2rem 1.35rem;
+}
+
+.experiment-card__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.65rem;
+}
+
+.experiment-card__id {
+  display: block;
+  font-size: 0.72rem;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+  margin-bottom: 0.2rem;
+}
+
+.experiment-card__title {
+  margin: 0;
+  font-size: 1.02rem;
+  color: var(--text-primary);
+}
+
+.experiment-card__meta {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.experiment-card__date {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.experiment-card__obs {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+  line-height: 1.55;
+}

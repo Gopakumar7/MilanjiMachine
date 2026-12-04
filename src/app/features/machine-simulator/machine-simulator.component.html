@@ -1,0 +1,361 @@
+<app-page-header
+  title="Machine Simulator"
+  subtitle="Virtual XY plotter executing parsed G-code commands against the configured machine work area."
+  [badgeLabel]="simulationState().activeProgramName ?? 'No Program Loaded'"
+  badgeTone="info"
+/>
+
+<section class="simulator-toolbar card" aria-label="Simulator controls">
+  <div class="toolbar-group" role="group" aria-label="Test designs">
+    <span class="toolbar-label">Test Designs</span>
+    <button type="button" class="btn btn--secondary" (click)="onDrawCircle()">Draw Circle</button>
+    <button type="button" class="btn btn--secondary" (click)="onDrawSquare()">Draw Square</button>
+  </div>
+
+  <div class="toolbar-divider" aria-hidden="true"></div>
+
+  <div class="toolbar-group" role="group" aria-label="Playback controls">
+    <span class="toolbar-label">Execution</span>
+    <button type="button" class="btn btn--primary" [disabled]="!canPlay()" (click)="onPlay()">
+      Play
+    </button>
+    <button type="button" class="btn" [disabled]="!canPause()" (click)="onPause()">Pause</button>
+    <button type="button" class="btn" [disabled]="!canStep()" (click)="onStep()">Step</button>
+    <button type="button" class="btn" [disabled]="!canReset()" (click)="onReset()">Reset</button>
+  </div>
+
+  <div class="toolbar-divider" aria-hidden="true"></div>
+
+  <div class="toolbar-group" role="group" aria-label="Simulation speed">
+    <span class="toolbar-label">Speed</span>
+    <div class="speed-pills">
+      @for (speed of speedOptions; track speed) {
+        <button
+          type="button"
+          class="speed-pill"
+          [class.speed-pill--active]="simulationState().playbackSpeedMultiplier === speed"
+          (click)="onSelectSpeed(speed)"
+        >
+          {{ speed }}×
+        </button>
+      }
+    </div>
+  </div>
+</section>
+
+@if (generationError() || simulationState().validationErrors.length > 0) {
+  <div class="error-banner" role="alert">
+    <strong>Validation Error:</strong>
+    @if (generationError()) {
+      <p>{{ generationError() }}</p>
+    }
+    @if (simulationState().validationErrors.length > 0) {
+      <ul>
+        @for (err of simulationState().validationErrors; track err.lineNumber + err.message) {
+          <li>{{ err.message }}</li>
+        }
+      </ul>
+    }
+  </div>
+}
+
+<div class="simulator-layout">
+  <section class="bed-panel card" aria-label="Virtual XY machine bed">
+    <div class="panel-header">
+      <div>
+        <h2 class="panel-title">Virtual XY Machine Bed</h2>
+        <span class="panel-subtitle">
+          {{ config().machineName }} · {{ config().workAreaWidthMm }} ×
+          {{ config().workAreaHeightMm }} {{ config().units }} (Example Profile · Origin: Bottom-Left)
+        </span>
+      </div>
+      <div class="legend" aria-label="Path legend">
+        <span class="legend__item">
+          <span class="legend__swatch legend__swatch--draw"></span>Drawing (G1)
+        </span>
+        <span class="legend__item">
+          <span class="legend__swatch legend__swatch--travel"></span>Travel (G0)
+        </span>
+      </div>
+    </div>
+
+    <div class="bed-stage">
+      <svg
+        class="machine-bed-svg"
+        [attr.viewBox]="svgViewBox()"
+        preserveAspectRatio="xMidYMid meet"
+        role="img"
+        aria-label="Virtual XY machine bed visualization"
+      >
+        <defs>
+          <pattern id="bedGridMinor" width="10" height="10" patternUnits="userSpaceOnUse">
+            <path d="M 10 0 L 0 0 0 10" fill="none" stroke="#e2e8f0" stroke-width="0.35" />
+          </pattern>
+          <pattern id="bedGridMajor" width="50" height="50" patternUnits="userSpaceOnUse">
+            <rect width="50" height="50" fill="url(#bedGridMinor)" />
+            <path d="M 50 0 L 0 0 0 50" fill="none" stroke="#cbd5e1" stroke-width="0.65" />
+          </pattern>
+        </defs>
+
+        <!-- Machine work area boundary and grid -->
+        <rect
+          x="0"
+          y="0"
+          [attr.width]="config().workAreaWidthMm"
+          [attr.height]="config().workAreaHeightMm"
+          fill="url(#bedGridMajor)"
+          stroke="#475569"
+          stroke-width="0.9"
+        />
+
+        <!-- X Axis (bottom edge, left to right) -->
+        <line
+          [attr.x1]="0"
+          [attr.y1]="config().workAreaHeightMm"
+          [attr.x2]="config().workAreaWidthMm + 4"
+          [attr.y2]="config().workAreaHeightMm"
+          stroke="#0f4c81"
+          stroke-width="0.8"
+        />
+        @for (xTick of xAxisTicks(); track xTick) {
+          <line
+            [attr.x1]="xTick"
+            [attr.y1]="config().workAreaHeightMm"
+            [attr.x2]="xTick"
+            [attr.y2]="config().workAreaHeightMm + 2.5"
+            stroke="#475569"
+            stroke-width="0.5"
+          />
+          <text
+            [attr.x]="xTick"
+            [attr.y]="config().workAreaHeightMm + 7.5"
+            text-anchor="middle"
+            class="axis-label"
+          >
+            {{ xTick }}
+          </text>
+        }
+        <text
+          [attr.x]="config().workAreaWidthMm / 2"
+          [attr.y]="config().workAreaHeightMm + 14.5"
+          text-anchor="middle"
+          class="axis-title"
+        >
+          X ({{ config().workAreaWidthMm }} {{ config().units }}) →
+        </text>
+
+        <!-- Y Axis (left edge, bottom to top) -->
+        <line
+          [attr.x1]="0"
+          [attr.y1]="config().workAreaHeightMm"
+          [attr.x2]="0"
+          [attr.y2]="-4"
+          stroke="#0f4c81"
+          stroke-width="0.8"
+        />
+        @for (yTick of yAxisTicks(); track yTick.value) {
+          <line
+            x1="-2.5"
+            [attr.y1]="yTick.svgY"
+            x2="0"
+            [attr.y2]="yTick.svgY"
+            stroke="#475569"
+            stroke-width="0.5"
+          />
+          <text x="-4.5" [attr.y]="yTick.svgY + 1.5" text-anchor="end" class="axis-label">
+            {{ yTick.value }}
+          </text>
+        }
+        <text
+          [attr.x]="-12.5"
+          [attr.y]="config().workAreaHeightMm / 2"
+          text-anchor="middle"
+          [attr.transform]="'rotate(-90 -12.5 ' + config().workAreaHeightMm / 2 + ')'"
+          class="axis-title"
+        >
+          Y ({{ config().workAreaHeightMm }} {{ config().units }}) →
+        </text>
+
+        <!-- Origin marker (0, 0) -->
+        <circle
+          [attr.cx]="originSvg().x"
+          [attr.cy]="originSvg().y"
+          r="2.2"
+          fill="#0f4c81"
+          fill-opacity="0.2"
+          stroke="#0f4c81"
+          stroke-width="0.7"
+        />
+
+        <!-- Completed travel paths (G0) -->
+        @for (seg of travelSvgSegments(); track $index) {
+          <line
+            [attr.x1]="seg.x1"
+            [attr.y1]="seg.y1"
+            [attr.x2]="seg.x2"
+            [attr.y2]="seg.y2"
+            stroke="#64748b"
+            stroke-width="0.65"
+            stroke-dasharray="2.4 1.8"
+            stroke-opacity="0.8"
+          />
+        }
+
+        <!-- Completed drawing paths (G1 with pen down) -->
+        @for (seg of drawingSvgSegments(); track $index) {
+          <line
+            [attr.x1]="seg.x1"
+            [attr.y1]="seg.y1"
+            [attr.x2]="seg.x2"
+            [attr.y2]="seg.y2"
+            stroke="#8c4a27"
+            stroke-width="1.4"
+            stroke-linecap="round"
+          />
+        }
+
+        <!-- Active live segment -->
+        @if (activeSvgSegment(); as active) {
+          <line
+            [attr.x1]="active.x1"
+            [attr.y1]="active.y1"
+            [attr.x2]="active.x2"
+            [attr.y2]="active.y2"
+            [attr.stroke]="active.mode === 'draw' ? '#8c4a27' : '#64748b'"
+            [attr.stroke-width]="active.mode === 'draw' ? 1.4 : 0.65"
+            [attr.stroke-dasharray]="active.mode === 'draw' ? null : '2.4 1.8'"
+            stroke-linecap="round"
+          />
+        }
+
+        <!-- Virtual pen head -->
+        <g [attr.transform]="'translate(' + headSvgPosition().x + ',' + headSvgPosition().y + ')'">
+          @if (simulationState().currentPosition.isPenDown) {
+            <circle r="4.2" fill="#c87d55" fill-opacity="0.28" stroke="#8c4a27" stroke-width="0.9" />
+            <circle r="1.5" fill="#8c4a27" />
+          } @else {
+            <circle
+              r="3.8"
+              fill="#0ea5e9"
+              fill-opacity="0.16"
+              stroke="#0284c7"
+              stroke-width="0.85"
+              stroke-dasharray="1.5 1.2"
+            />
+            <circle r="1" fill="#0284c7" />
+          }
+        </g>
+      </svg>
+    </div>
+
+    <div class="bed-footer">
+      <span class="status-message">{{ simulationState().statusMessage }}</span>
+      <span class="bed-note">
+        Bed: {{ config().workAreaWidthMm }} × {{ config().workAreaHeightMm }} {{ config().units }}
+      </span>
+    </div>
+  </section>
+
+  <aside class="controls-column">
+    <section class="panel card" aria-label="Simulation status">
+      <div class="panel-row-header">
+        <h2 class="panel-title">Machine Status</h2>
+        <app-status-badge [label]="simulationState().status" [tone]="statusTone()" />
+      </div>
+
+      <div class="telemetry-grid">
+        <div class="telemetry-box">
+          <span class="telemetry-label">X Position</span>
+          <strong class="telemetry-value">
+            {{ simulationState().currentPosition.x | coordinate: config().units }}
+          </strong>
+        </div>
+        <div class="telemetry-box">
+          <span class="telemetry-label">Y Position</span>
+          <strong class="telemetry-value">
+            {{ simulationState().currentPosition.y | coordinate: config().units }}
+          </strong>
+        </div>
+        <div class="telemetry-box">
+          <span class="telemetry-label">Pen State</span>
+          <strong
+            class="telemetry-value"
+            [class.pen-down]="simulationState().currentPosition.isPenDown"
+          >
+            {{ simulationState().currentPosition.isPenDown ? 'DOWN' : 'UP' }}
+          </strong>
+        </div>
+        <div class="telemetry-box">
+          <span class="telemetry-label">Commands</span>
+          <strong class="telemetry-value">
+            {{ simulationState().currentCommandIndex }} / {{ simulationState().totalCommands }}
+          </strong>
+        </div>
+        <div class="telemetry-box">
+          <span class="telemetry-label">Draw Distance</span>
+          <strong class="telemetry-value">
+            {{ simulationState().totalDrawingDistanceMm | number: '1.2-2' }} mm
+          </strong>
+        </div>
+        <div class="telemetry-box">
+          <span class="telemetry-label">Travel Distance</span>
+          <strong class="telemetry-value">
+            {{ simulationState().totalTravelDistanceMm | number: '1.2-2' }} mm
+          </strong>
+        </div>
+        <div class="telemetry-box telemetry-box--wide">
+          <span class="telemetry-label">Estimated Execution Time (1×)</span>
+          <strong class="telemetry-value">
+            {{ simulationState().estimatedExecutionTimeSec | number: '1.1-1' }} s
+          </strong>
+        </div>
+      </div>
+
+      <div class="progress-block">
+        <div class="progress-block__header">
+          <span>Execution Progress</span>
+          <span class="mono">{{ simulationState().progressPercent }}%</span>
+        </div>
+        <div
+          class="progress-bar"
+          role="progressbar"
+          [attr.aria-valuenow]="simulationState().progressPercent"
+          aria-valuemin="0"
+          aria-valuemax="100"
+        >
+          <div
+            class="progress-bar__fill"
+            [style.width.%]="simulationState().progressPercent"
+          ></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel card" aria-label="Generated G-code program">
+      <div class="panel-row-header">
+        <h2 class="panel-title">Generated G-Code</h2>
+        <span class="gcode-tag">{{ gcodeCommands().length }} line(s)</span>
+      </div>
+
+      @if (gcodeCommands().length === 0) {
+        <p class="gcode-empty">
+          Select <strong>Draw Circle</strong> or <strong>Draw Square</strong> to generate and parse
+          a G-code program.
+        </p>
+      } @else {
+        <div class="gcode-viewer" tabindex="0" aria-label="G-code program lines">
+          @for (cmd of gcodeCommands(); track cmd.lineNumber) {
+            <div
+              class="gcode-line"
+              [class.gcode-line--active]="cmd.lineNumber === simulationState().currentLineNumber"
+              [class.gcode-line--comment]="cmd.operation === 'COMMENT'"
+            >
+              <span class="gcode-line__num">{{ cmd.lineNumber }}</span>
+              <code class="gcode-line__raw">{{ cmd.raw }}</code>
+            </div>
+          }
+        </div>
+      }
+    </section>
+  </aside>
+</div>

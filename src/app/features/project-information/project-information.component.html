@@ -1,0 +1,57 @@
+<app-page-header
+  title="Project Information"
+  subtitle="Architectural vision, current implementation scope, technology stack, roadmap, and safety-first engineering principles."
+  [badgeLabel]="'v' + appVersion"
+  badgeTone="neutral"
+/>
+
+<div class="info-grid">
+  <section class="info-card card">
+    <h2>Project Vision</h2>
+    <p>
+      <strong>Milanji Machine</strong> is a long-term software and robotics platform designed to
+      prepare, validate, simulate, and ultimately execute intricate Mehendi/Milanji artwork with
+      high repeatability and operator safety.
+    </p>
+  </section>
+
+  <section class="info-card card">
+    <h2>Current Scope</h2>
+    <p>
+      Current milestone: <strong>{{ currentMilestone }}</strong>. This foundation provides the
+      modular Angular architecture, core domain models, service boundaries, configurable machine
+      envelope, and workspace shells without backend dependencies or physical hardware coupling.
+    </p>
+  </section>
+
+  <section class="info-card card">
+    <h2>Technology Stack</h2>
+    <ul>
+      @for (item of techStack; track item) {
+        <li>{{ item }}</li>
+      }
+    </ul>
+  </section>
+
+  <section class="info-card card info-card--safety">
+    <h2>Safety-First Principles</h2>
+    <ul>
+      @for (principle of safetyPrinciples; track principle) {
+        <li>{{ principle }}</li>
+      }
+    </ul>
+  </section>
+</div>
+
+<section class="roadmap-card card">
+  <h2>Development Roadmap</h2>
+  <div class="roadmap-grid">
+    @for (item of roadmapPhases; track item.phase) {
+      <article class="roadmap-item">
+        <span class="roadmap-item__phase">{{ item.phase }}</span>
+        <h3 class="roadmap-item__title">{{ item.title }}</h3>
+        <p class="roadmap-item__summary">{{ item.summary }}</p>
+      </article>
+    }
+  </div>
+</section>

@@ -1,0 +1,25 @@
+<app-page-header
+  title="Experiments"
+  subtitle="Structured log of software, vector-pipeline, and material validation trials (sample data)."
+  badgeLabel="Sample Log"
+  badgeTone="neutral"
+/>
+
+<section class="experiment-list">
+  @for (exp of experiments(); track exp.id) {
+    <article class="experiment-card card">
+      <div class="experiment-card__top">
+        <div>
+          <span class="experiment-card__id">{{ exp.id.toUpperCase() }} · {{ exp.category }}</span>
+          <h2 class="experiment-card__title">{{ exp.title }}</h2>
+        </div>
+        <div class="experiment-card__meta">
+          <app-status-badge [label]="exp.status" [tone]="statusTone(exp.status)" />
+          <time class="experiment-card__date">{{ exp.date }}</time>
+        </div>
+      </div>
+
+      <p class="experiment-card__obs">{{ exp.observations }}</p>
+    </article>
+  }
+</section>
